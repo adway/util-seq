@@ -13,8 +13,8 @@ SRC = Path(__file__).resolve().parents[1]
 ROOT = SRC.parent
 sys.path.insert(0, str(SRC))
 
-from avi._config import (ALPHAS, AVI, LOGDIR, M, N_GRID, N_JOBS, RHOS,
-                         THETAS, split_into_chunks)
+from avi._config import (ALPHAS, AVI, LOGDIR, M, N_GRID, N_JOBS, THETAS,
+                         rho_B, split_into_chunks)
 from avi.martingale import anytime_stopping_time, wald_upper_bound
 
 OUTDIR = AVI / "stopping_results"
@@ -61,12 +61,12 @@ if __name__ == "__main__":
     for theta in THETAS:
         for N in N_GRID:
             for alpha in ALPHAS:
-                for rho in RHOS:
-                    for rep in range(M):
-                        tasks.append({"theta": theta, "N": N, "alpha": alpha,
-                                      "rho": rho, "rep": rep,
-                                      "seed": 12345 + task_id})
-                        task_id += 1
+                rho = rho_B(N, alpha)
+                for rep in range(M):
+                    tasks.append({"theta": theta, "N": N, "alpha": alpha,
+                                  "rho": rho, "rep": rep,
+                                  "seed": 12345 + task_id})
+                    task_id += 1
     random.seed(123)
     random.shuffle(tasks)
     chunks = split_into_chunks(tasks, N_JOBS)
