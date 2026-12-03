@@ -9,9 +9,9 @@ AVI = SRC / "avi"
 LOGDIR = ROOT / "run_logs" / "avi"
 
 M = 500
-THETAS = (0.0, 0.01, 0.05, 0.10, 0.50, 1.0)
+THETAS = (0.01, 0.05, 0.10, 0.50, 1.0)
 N_GRID = (1_000, 5_000, 10_000, 50_000)
-ALPHAS = (0.05)
+ALPHAS = (0.05, )
 # The boundary-minimizing choice from Proposition ``avt-rho-interval`` is
 # rho_B(N, alpha) = N / (x_alpha - 1), where
 # x_alpha = -W_{-1}(-alpha**2 / e).  Solve the equivalent monotone equation
