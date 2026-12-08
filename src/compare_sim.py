@@ -85,6 +85,9 @@ def run_task_chunk(chunk_id, tasks):
                 legacy_value, legacy_stop, legacy_reject = legacy_result(
                     sample, task["alpha"], beta, rng
                 )
+                oracle_legacy_value, oracle_legacy_stop, oracle_legacy_reject = legacy_result(
+                    sample, task["alpha"], beta_oracle, rng
+                )
 
             N = task["N"]
             rows.append({
@@ -104,6 +107,11 @@ def run_task_chunk(chunk_id, tasks):
                 "legacy_stopping_time": legacy_stop,
                 "legacy_stopping_fraction": legacy_stop / N,
                 "legacy_stopped_early": int(legacy_stop < N),
+                "oracle_legacy_value": oracle_legacy_value,
+                "oracle_legacy_reject": int(oracle_legacy_reject),
+                "oracle_legacy_stopping_time": oracle_legacy_stop,
+                "oracle_legacy_stopping_fraction": oracle_legacy_stop / N,
+                "oracle_legacy_stopped_early": int(oracle_legacy_stop < N),
                 "error": None,
             })
         except Exception as exc:
@@ -123,6 +131,11 @@ def run_task_chunk(chunk_id, tasks):
                 "legacy_stopping_time": None,
                 "legacy_stopping_fraction": None,
                 "legacy_stopped_early": None,
+                "oracle_legacy_value": None,
+                "oracle_legacy_reject": None,
+                "oracle_legacy_stopping_time": None,
+                "oracle_legacy_stopping_fraction": None,
+                "oracle_legacy_stopped_early": None,
                 "error": repr(exc),
             })
 
@@ -145,7 +158,8 @@ def main(betas=BETAS):
         for N in N_GRID:
             for alpha in ALPHAS:
                 for lam in LAMBDAS:
-                    for beta in betas:
+                    # One task per configured beta, plus one oracle-beta task.
+                    for beta in (*betas, None):
                         for rep in range(M):
                             tasks.append({
                                 "theta": theta,

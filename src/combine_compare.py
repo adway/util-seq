@@ -13,11 +13,15 @@ if not files:
 results = pd.concat([pd.read_csv(path) for path in files], ignore_index=True)
 clean = results.dropna(subset=[
     "avi_stopping_time", "legacy_stopping_time",
-    "avi_reject", "legacy_reject",
+    "oracle_legacy_stopping_time", "avi_reject", "legacy_reject",
+    "oracle_legacy_reject",
 ]).copy()
 
+clean["comparison"] = clean["beta"].map(
+    lambda beta: "oracle" if pd.isna(beta) else "user"
+)
 summary = (
-    clean.groupby(["theta", "N", "alpha", "lambda", "beta"], as_index=False)
+    clean.groupby(["theta", "N", "alpha", "lambda", "comparison", "beta"], as_index=False, dropna=False)
     .agg(
         rho_B=("rho", "first"),
         z_oracle=("z_oracle", "first"),
@@ -31,6 +35,10 @@ summary = (
         legacy_power=("legacy_reject", "mean"),
         avi_early_stop_prob=("avi_stopped_early", "mean"),
         legacy_early_stop_prob=("legacy_stopped_early", "mean"),
+        oracle_legacy_mean_stopping_time=("oracle_legacy_stopping_time", "mean"),
+        oracle_legacy_mean_stopping_fraction=("oracle_legacy_stopping_fraction", "mean"),
+        oracle_legacy_power=("oracle_legacy_reject", "mean"),
+        oracle_legacy_early_stop_prob=("oracle_legacy_stopped_early", "mean"),
         n_success=("rep", "size"),
     )
 )
