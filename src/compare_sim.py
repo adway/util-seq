@@ -1,4 +1,4 @@
-"""Submit paired AVI and oracle-beta comparison simulations."""
+"""Submit paired AVI and legacy-test comparison simulations."""
 
 import random
 import sys
@@ -21,10 +21,11 @@ from helpers.sample import stopping_time
 
 
 # The oracle objective is undefined at theta=0. Keep the null out of the
-# oracle-beta comparison; check it separately with a prespecified beta.
+# oracle calculation; the legacy beta is separately prespecified by the user.
 COMPARISON_THETAS = tuple(theta for theta in THETAS if theta > 0)
 LAMBDAS = (0.50,)
 OUTDIR = ROOT / "comparison_results"
+BETAS = (0.80, 0.90, 0.95, 0.99)
 
 
 def oracle_beta(theta, N, alpha, lam):
@@ -70,9 +71,10 @@ def run_task_chunk(chunk_id, tasks):
         try:
             rng = np.random.default_rng(task["seed"])
             sample = rng.normal(task["theta"], 1.0, task["N"])
-            z_star, beta, utility_bound = oracle_beta(
+            z_star, beta_oracle, utility_bound = oracle_beta(
                 task["theta"], task["N"], task["alpha"], task["lambda"]
             )
+            beta = task["beta"]
             rho = rho_B(task["N"], task["alpha"])
 
             with warnings.catch_warnings():
@@ -89,7 +91,8 @@ def run_task_chunk(chunk_id, tasks):
                 **task,
                 "rho": rho,
                 "z_oracle": z_star,
-                "beta_oracle": beta,
+                "beta_oracle": beta_oracle,
+                "beta": beta,
                 "utility_bound": utility_bound,
                 "avi_value": avi_value,
                 "avi_reject": int(avi_reject),
@@ -128,7 +131,11 @@ def run_task_chunk(chunk_id, tasks):
     return str(path)
 
 
-if __name__ == "__main__":
+def main(betas=BETAS):
+    betas = tuple(float(beta) for beta in betas)
+    if not betas or any(not 0 < beta < 1 for beta in betas):
+        raise ValueError("every beta must lie in (0, 1)")
+
     OUTDIR.mkdir(parents=True, exist_ok=True)
     LOGDIR.mkdir(parents=True, exist_ok=True)
     tasks = []
@@ -138,16 +145,18 @@ if __name__ == "__main__":
         for N in N_GRID:
             for alpha in ALPHAS:
                 for lam in LAMBDAS:
-                    for rep in range(M):
-                        tasks.append({
-                            "theta": theta,
-                            "N": N,
-                            "alpha": alpha,
-                            "lambda": lam,
-                            "rep": rep,
-                            "seed": 12345 + task_id,
-                        })
-                        task_id += 1
+                    for beta in betas:
+                        for rep in range(M):
+                            tasks.append({
+                                "theta": theta,
+                                "N": N,
+                                "alpha": alpha,
+                                "lambda": lam,
+                                "beta": beta,
+                                "rep": rep,
+                                "seed": 12345 + task_id,
+                            })
+                            task_id += 1
 
     random.seed(123)
     random.shuffle(tasks)
@@ -176,3 +185,7 @@ if __name__ == "__main__":
         jobs = [executor.submit(run_task_chunk, i, chunk)
                 for i, chunk in enumerate(chunks)]
     print(f"Submitted {len(jobs)} comparison jobs.")
+
+
+if __name__ == "__main__":
+    main()

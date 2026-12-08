@@ -1,4 +1,4 @@
-"""Combine paired AVI/oracle-beta comparison chunks."""
+"""Combine paired AVI/legacy-test comparison chunks."""
 
 import glob
 from pathlib import Path
@@ -17,7 +17,7 @@ clean = results.dropna(subset=[
 ]).copy()
 
 summary = (
-    clean.groupby(["theta", "N", "alpha", "lambda"], as_index=False)
+    clean.groupby(["theta", "N", "alpha", "lambda", "beta"], as_index=False)
     .agg(
         rho_B=("rho", "first"),
         z_oracle=("z_oracle", "first"),
